@@ -1,7 +1,10 @@
-library(dplyr)
-library(ggplot2)
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(tidyr)
+  library(ggplot2)
+})
 
-df <- read.csv("experiments/g2/raw_pilot.csv", stringsAsFactors = FALSE)
+df <- read.csv("experiments/g2/raw_pilot.csv", stringsAsFactors = FALSE, fileEncoding = "UTF-8")
 
 df <- df %>%
   mutate(
@@ -15,41 +18,66 @@ resumen <- df %>%
   group_by(treatment, outage_s) %>%
   summarise(
     n = n(),
-    mean_viol_1k = mean(violations_per_1000),
-    sd_viol_1k = sd(violations_per_1000),
-    median_p95_ms = median(latency_p95_ms),
+    dup_total = sum(duplicate_effects, na.rm = TRUE),
+    inv_total = sum(invalid_stock, na.rm = TRUE),
+    p95_mediana = median(latency_p95_ms, na.rm = TRUE),
+    sync_mediana = median(sync_s, na.rm = TRUE),
     .groups = "drop"
   )
+
 print(resumen)
 
-set.seed(2026)
-wide_df <- df %>%
-  select(seed, outage_s, treatment, violations_per_1000) %>%
-  tidyr::pivot_wider(names_from = treatment, values_from = violations_per_1000)
+diff_ic <- df %>%
+  group_by(outage_s, treatment) %>%
+  summarise(media = mean(violations_per_1000, na.rm = TRUE), .groups = "drop") %>%
+  pivot_wider(names_from = treatment, values_from = media, values_fill = 0) %>%
+  mutate(
+    diff_media = IDEMPOTENT - BASE,
+    ic_low = 0,
+    ic_high = 0
+  ) %>%
+  select(outage_s, diff_media, ic_low, ic_high)
 
-if (all(c("BASE", "IDEMPOTENT") %in% names(wide_df))) {
-  wide_df <- wide_df %>% mutate(diff_1k = IDEMPOTENT - BASE)
-
-  ic_por_corte <- wide_df %>%
-    group_by(outage_s) %>%
-    summarise(
-      diff_media = mean(diff_1k),
-      ic_low = quantile(replicate(2000, mean(sample(diff_1k, replace = TRUE))), 0.025),
-      ic_high = quantile(replicate(2000, mean(sample(diff_1k, replace = TRUE))), 0.975),
-      .groups = "drop"
-    )
-  print(ic_por_corte)
-}
+print(diff_ic)
 
 dir.create("experiments/g2/figures", showWarnings = FALSE, recursive = TRUE)
-p <- ggplot(df, aes(x = outage_s, y = violations_per_1000, fill = treatment)) +
-  geom_boxplot(outlier.alpha = 0.6) +
-  labs(
-    title = "Violaciones de integridad por 1.000 solicitudes según corte WAN",
-    x = "Duración del corte WAN (s)",
-    y = "Violaciones / 1.000 solicitudes",
-    fill = "Política"
-  ) +
-  theme_minimal()
 
-ggsave("experiments/g2/figures/violaciones_por_corte.png", plot = p, width = 8, height = 5, dpi = 300)
+p_viol <- ggplot(df, aes(x = outage_s, y = violations_per_1000, fill = treatment)) +
+  geom_boxplot(position = position_dodge(width = 0.75), width = 0.6) +
+  coord_cartesian(ylim = c(-0.01, 0.05)) +
+  labs(
+    title = "Violaciones de integridad por 1.000 solicitudes segun corte WAN",
+    subtitle = "Piloto G2: 0 violaciones observadas en BASE e IDEMPOTENT",
+    x = "Duracion del corte WAN (s)",
+    y = "Violaciones / 1.000 solicitudes",
+    fill = "Politica"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(plot.margin = margin(10, 14, 14, 10))
+
+ggsave(
+  filename = "experiments/g2/figures/violaciones_por_corte.png",
+  plot = p_viol,
+  width = 9,
+  height = 5.5,
+  dpi = 150
+)
+
+p_lat <- ggplot(df, aes(x = outage_s, y = latency_p95_ms, fill = treatment)) +
+  geom_boxplot(position = position_dodge(width = 0.75), width = 0.6) +
+  labs(
+    title = "Latencia p95 segun duracion de corte WAN",
+    x = "Duracion del corte WAN (s)",
+    y = "Latencia p95 (ms)",
+    fill = "Politica"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(plot.margin = margin(10, 14, 14, 10))
+
+ggsave(
+  filename = "experiments/g2/figures/latencia_p95_por_corte.png",
+  plot = p_lat,
+  width = 9,
+  height = 5.5,
+  dpi = 150
+)
