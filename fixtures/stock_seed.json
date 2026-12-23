@@ -1,0 +1,39 @@
+{
+  "sites": {
+    "SEDE-A": {
+      "lots": [
+        {
+          "lot_id": "LOT-A-01",
+          "reg_code": "REG-VAC-2026-01",
+          "sku": "VAC-RAB-01",
+          "site_id": "SEDE-A",
+          "qty_physical": 10,
+          "qty_reserved": 0,
+          "expires_at": "2027-06-30T00:00:00Z"
+        },
+        {
+          "lot_id": "LOT-A-EXP",
+          "reg_code": "REG-VAC-2025-99",
+          "sku": "VAC-RAB-01",
+          "site_id": "SEDE-A",
+          "qty_physical": 5,
+          "qty_reserved": 0,
+          "expires_at": "2025-12-01T00:00:00Z"
+        }
+      ]
+    },
+    "SEDE-B": {
+      "lots": [
+        {
+          "lot_id": "LOT-B-01",
+          "reg_code": "REG-ANT-2026-04",
+          "sku": "ANT-PAR-02",
+          "site_id": "SEDE-B",
+          "qty_physical": 7,
+          "qty_reserved": 0,
+          "expires_at": "2027-03-15T00:00:00Z"
+        }
+      ]
+    }
+  }
+}

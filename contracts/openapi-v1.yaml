@@ -1,0 +1,97 @@
+openapi: 3.0.3
+info:
+  title: VET-NEXUS G2 - API de Inventario y Trazabilidad
+  version: 1.0.0
+  description: Contrato inicial para gestión de stock por sede, lotes, reservas FEFO, consumos e idempotencia.
+
+servers:
+  - url: http://localhost:8080
+
+paths:
+  /v1/availability:
+    get:
+      summary: Consultar disponibilidad por sede y SKU
+      parameters:
+        - name: site_id
+          in: query
+          required: true
+          schema:
+            type: string
+            example: SEDE-A
+        - name: sku
+          in: query
+          required: true
+          schema:
+            type: string
+            example: VAC-RAB-01
+      responses:
+        '200':
+          description: Disponibilidad calculada excluyendo lotes vencidos
+
+  /v1/reservations:
+    post:
+      summary: Crear una reserva (FEFO e idempotente)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operation_id, site_id, sku, qty]
+              properties:
+                operation_id:
+                  type: string
+                  example: OP-1001
+                site_id:
+                  type: string
+                  example: SEDE-A
+                sku:
+                  type: string
+                  example: VAC-RAB-01
+                qty:
+                  type: integer
+                  example: 2
+      responses:
+        '201':
+          description: Reserva creada
+        '200':
+          description: Reintento idéntico (respuesta en caché)
+        '409':
+          description: Sin stock suficiente o conflicto de idempotencia
+
+  /v1/consumptions:
+    post:
+      summary: Registrar consumo a partir de una reserva
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operation_id, reservation_id, qty]
+              properties:
+                operation_id:
+                  type: string
+                  example: C-OP-1001
+                reservation_id:
+                  type: string
+                  example: RES-OP-1001
+                qty:
+                  type: integer
+                  example: 2
+      responses:
+        '201':
+          description: Consumo registrado
+        '200':
+          description: Reintento idéntico
+        '404':
+          description: Reserva no encontrada
+        '409':
+          description: Conflicto de stock o carga distinta
+
+  /v1/sync:
+    post:
+      summary: Sincronización de eventos tras corte WAN
+      responses:
+        '200':
+          description: Eventos reconciliados
