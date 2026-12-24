@@ -62,18 +62,26 @@ func (p RunPlan) RunID() string {
 	return p.PairID() + "-" + p.Policy[:1]
 }
 
-func BuildPlan(shuffleSeed int64) []RunPlan {
+func PilotSeeds() []int {
+	seeds := make([]int, SeedCount)
+	for i := range seeds {
+		seeds[i] = i + 1
+	}
+	return seeds
+}
+
+func BuildPlan(shuffleSeed int64, seeds []int) []RunPlan {
 	rng := rand.New(rand.NewSource(shuffleSeed))
 	var pairs [][2]RunPlan
 	for _, outage := range Outages {
-		for i, idx := range rng.Perm(SeedCount) {
+		for i, idx := range rng.Perm(len(seeds)) {
 			first, second := PolicyBase, PolicyIdempotent
-			if i >= SeedCount/2 {
+			if i >= len(seeds)/2 {
 				first, second = second, first
 			}
 			pairs = append(pairs, [2]RunPlan{
-				{Seed: idx + 1, OutageS: outage, Policy: first},
-				{Seed: idx + 1, OutageS: outage, Policy: second},
+				{Seed: seeds[idx], OutageS: outage, Policy: first},
+				{Seed: seeds[idx], OutageS: outage, Policy: second},
 			})
 		}
 	}
@@ -89,7 +97,7 @@ func BuildPlan(shuffleSeed int64) []RunPlan {
 	return plan
 }
 
-func newLabEngine(dedup bool) *StockEngine {
+func labLots() []*Lot {
 	lots := make([]*Lot, 0, len(Sites))
 	for _, site := range Sites {
 		lots = append(lots, &Lot{
@@ -97,7 +105,7 @@ func newLabEngine(dedup bool) *StockEngine {
 			QtyPhysical: InitialPerSite, ExpiresAt: simBase.AddDate(0, 6, 0),
 		})
 	}
-	return NewStockEngine(lots, dedup)
+	return lots
 }
 
 func ExecuteRun(plan RunPlan, workload []Request) (RunSummary, []RequestDetail, error) {
@@ -108,7 +116,7 @@ func ExecuteRun(plan RunPlan, workload []Request) (RunSummary, []RequestDetail, 
 	}
 	summary.WorkloadSHA256 = hash
 
-	eng := newLabEngine(plan.Policy == PolicyIdempotent)
+	eng := NewStockEngine(labLots(), plan.Policy == PolicyIdempotent)
 	reservations := make(map[string]string)
 	for _, r := range workload {
 		key := r.SiteID + ":" + r.OperationID

@@ -40,7 +40,7 @@ func TestCargaRepetible(t *testing.T) {
 }
 
 func TestPlanBalanceado(t *testing.T) {
-	plan := BuildPlan(orderSeed)
+	plan := BuildPlan(orderSeed, PilotSeeds())
 	if len(plan) != SeedCount*len(Outages)*2 {
 		t.Fatalf("%d ejecuciones", len(plan))
 	}
@@ -67,7 +67,7 @@ func TestPlanBalanceado(t *testing.T) {
 }
 
 func TestResumenCoincideConElDetalle(t *testing.T) {
-	for _, plan := range BuildPlan(orderSeed) {
+	for _, plan := range BuildPlan(orderSeed, PilotSeeds()) {
 		summary, details, err := ExecuteRun(plan, BuildWorkload(plan.Seed, plan.OutageS))
 		if err != nil {
 			t.Fatal(err)

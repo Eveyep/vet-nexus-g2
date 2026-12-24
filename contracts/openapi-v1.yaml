@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: VET-NEXUS G2 - API de Inventario y Trazabilidad
-  version: 1.1.0
+  version: 1.2.0
   description: Contrato inicial para gestión de stock por sede, lotes, reservas FEFO, consumos e idempotencia.
 
 servers:
@@ -64,6 +64,12 @@ paths:
           description: Cantidad no positiva
         '409':
           description: Sin stock suficiente o conflicto de idempotencia
+        '401':
+          description: Sin sesión válida
+        '403':
+          description: El rol no tiene permiso
+        '503':
+          description: Servicio no disponible
 
   /v1/consumptions:
     post:
@@ -97,6 +103,12 @@ paths:
           description: Reserva no encontrada
         '409':
           description: Sin stock, más de lo reservado o mismo operation_id con contenido distinto
+        '401':
+          description: Sin sesión válida
+        '403':
+          description: El rol no tiene permiso
+        '503':
+          description: Servicio no disponible
 
   /v1/sync:
     post:

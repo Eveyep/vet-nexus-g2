@@ -24,14 +24,14 @@ func gitCommit() string {
 	return commit
 }
 
-func run() error {
+func runPilot() error {
 	envHash, err := hashObj([]string{runtime.Version(), runtime.GOOS, runtime.GOARCH})
 	if err != nil {
 		return err
 	}
 	var summaries []RunSummary
 	var details []RequestDetail
-	for _, plan := range BuildPlan(orderSeed) {
+	for _, plan := range BuildPlan(orderSeed, PilotSeeds()) {
 		summary, detail, err := ExecuteRun(plan, BuildWorkload(plan.Seed, plan.OutageS))
 		if err != nil {
 			return err
@@ -58,7 +58,21 @@ func run() error {
 }
 
 func main() {
-	if err := run(); err != nil {
+	command := "piloto"
+	if len(os.Args) > 1 {
+		command = os.Args[1]
+	}
+
+	var err error
+	switch command {
+	case "piloto":
+		err = runPilot()
+	case "plan":
+		err = WriteDesign(filepath.Join("..", "experiments", "g2", "fase2"))
+	default:
+		err = fmt.Errorf("comando desconocido %q, use piloto o plan", command)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}

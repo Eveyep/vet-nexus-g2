@@ -1,0 +1,35 @@
+{
+  "nota": "Datos ficticios. Respuestas simuladas del contrato v1 para el caso U01.",
+  "ejemplos": [
+    {
+      "caso": "Reserva creada",
+      "solicitud": {"metodo": "POST", "ruta": "/v1/reservations", "cuerpo": {"operation_id": "R01", "appointment_id": "CITA-1001", "site_id": "SEDE-A", "sku": "VAC-RAB-01", "qty": 2}},
+      "respuesta": {"estado": 201, "cuerpo": {"reservation_id": "RES-SEDE-A-R01", "status": "RESERVED"}}
+    },
+    {
+      "caso": "Consumo U01",
+      "solicitud": {"metodo": "POST", "ruta": "/v1/consumptions", "cuerpo": {"operation_id": "U01", "reservation_id": "RES-SEDE-A-R01", "qty": 2}},
+      "respuesta": {"estado": 201, "cuerpo": {"movement_id": "MOV-SEDE-A-000001", "stock_after": 8}}
+    },
+    {
+      "caso": "Reintento identico de U01",
+      "solicitud": {"metodo": "POST", "ruta": "/v1/consumptions", "cuerpo": {"operation_id": "U01", "reservation_id": "RES-SEDE-A-R01", "qty": 2}},
+      "respuesta": {"estado": 200, "cuerpo": {"movement_id": "MOV-SEDE-A-000001", "stock_after": 8}}
+    },
+    {
+      "caso": "U01 reutilizado con otra cantidad",
+      "solicitud": {"metodo": "POST", "ruta": "/v1/consumptions", "cuerpo": {"operation_id": "U01", "reservation_id": "RES-SEDE-A-R01", "qty": 1}},
+      "respuesta": {"estado": 409, "cuerpo": {"error": "conflicto", "detalle": "mismo operation_id con contenido distinto"}}
+    },
+    {
+      "caso": "Usuario sin permiso",
+      "solicitud": {"metodo": "POST", "ruta": "/v1/consumptions", "cuerpo": {"operation_id": "U02", "reservation_id": "RES-SEDE-A-R01", "qty": 1}},
+      "respuesta": {"estado": 403, "cuerpo": {"error": "permiso", "detalle": "el rol no puede registrar consumos"}}
+    },
+    {
+      "caso": "Fallo tecnico",
+      "solicitud": {"metodo": "POST", "ruta": "/v1/consumptions", "cuerpo": {"operation_id": "U03", "reservation_id": "RES-SEDE-A-R01", "qty": 1}},
+      "respuesta": {"estado": 503, "cuerpo": {"error": "servicio", "detalle": "servicio no disponible"}}
+    }
+  ]
+}
