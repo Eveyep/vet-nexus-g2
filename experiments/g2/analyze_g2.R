@@ -4,80 +4,102 @@ suppressPackageStartupMessages({
   library(ggplot2)
 })
 
-df <- read.csv("experiments/g2/raw_pilot.csv", stringsAsFactors = FALSE, fileEncoding = "UTF-8")
+ruta <- "experiments/g2"
+cortes <- c(0, 30, 120, 300)
+semillas_previstas <- 12
 
-df <- df %>%
-  mutate(
-    total_violations = duplicate_effects + invalid_stock,
-    violations_per_1000 = ifelse(requested > 0, (total_violations / requested) * 1000, 0),
-    outage_s = factor(outage_s, levels = c(0, 30, 120, 300)),
-    treatment = factor(treatment)
-  )
+df <- read.csv(file.path(ruta, "raw_pilot.csv"), stringsAsFactors = FALSE,
+               fileEncoding = "UTF-8", na.strings = "NA")
+
+stopifnot(
+  !anyDuplicated(df$run_id),
+  nrow(df) == semillas_previstas * length(cortes) * 2,
+  all(df$requested > 0),
+  !anyNA(df$duplicate_effects)
+)
+
+carga_por_par <- df %>%
+  group_by(pair_id) %>%
+  summarise(politicas = n_distinct(treatment), cargas = n_distinct(workload_sha256), .groups = "drop")
+stopifnot(all(carga_por_par$politicas == 2), all(carga_por_par$cargas == 1))
+
+df <- df %>% mutate(tasa_duplicados = 1000 * duplicate_effects / requested)
 
 resumen <- df %>%
-  group_by(treatment, outage_s) %>%
+  group_by(outage_s, treatment) %>%
   summarise(
     n = n(),
-    dup_total = sum(duplicate_effects, na.rm = TRUE),
-    inv_total = sum(invalid_stock, na.rm = TRUE),
-    p95_mediana = median(latency_p95_ms, na.rm = TRUE),
-    sync_mediana = median(sync_s, na.rm = TRUE),
+    media = mean(tasa_duplicados),
+    mediana = median(tasa_duplicados),
+    desv_est = sd(tasa_duplicados),
+    reintentos = sum(retries),
+    duplicados = sum(duplicate_effects),
+    unidades_de_mas = -sum(stock_diff_units),
     .groups = "drop"
   )
 
-print(resumen)
+pares <- df %>%
+  select(seed, outage_s, treatment, tasa_duplicados) %>%
+  pivot_wider(names_from = treatment, values_from = tasa_duplicados) %>%
+  mutate(D = IDEMPOTENT - BASE)
 
-diff_ic <- df %>%
-  group_by(outage_s, treatment) %>%
-  summarise(media = mean(violations_per_1000, na.rm = TRUE), .groups = "drop") %>%
-  pivot_wider(names_from = treatment, values_from = media, values_fill = 0) %>%
-  mutate(
-    diff_media = IDEMPOTENT - BASE,
-    ic_low = 0,
-    ic_high = 0
-  ) %>%
-  select(outage_s, diff_media, ic_low, ic_high)
+ic_bootstrap <- function(x, repeticiones = 10000) {
+  medias <- replicate(repeticiones, mean(sample(x, replace = TRUE)))
+  unname(quantile(medias, c(0.025, 0.975)))
+}
 
-print(diff_ic)
+p_permutacion <- function(x) {
+  signos <- as.matrix(expand.grid(rep(list(c(-1, 1)), length(x))))
+  medias <- as.vector(signos %*% x) / length(x)
+  mean(abs(medias) >= abs(mean(x)) - 1e-12)
+}
 
-dir.create("experiments/g2/figures", showWarnings = FALSE, recursive = TRUE)
+set.seed(2026)
 
-p_viol <- ggplot(df, aes(x = outage_s, y = violations_per_1000, fill = treatment)) +
-  geom_boxplot(position = position_dodge(width = 0.75), width = 0.6) +
-  coord_cartesian(ylim = c(-0.01, 0.05)) +
-  labs(
-    title = "Violaciones de integridad por 1.000 solicitudes segun corte WAN",
-    subtitle = "Piloto G2: 0 violaciones observadas en BASE e IDEMPOTENT",
-    x = "Duracion del corte WAN (s)",
-    y = "Violaciones / 1.000 solicitudes",
-    fill = "Politica"
-  ) +
-  theme_minimal(base_size = 12) +
-  theme(plot.margin = margin(10, 14, 14, 10))
+principal <- pares %>%
+  filter(outage_s > 0) %>%
+  group_by(seed) %>%
+  summarise(D = mean(D), .groups = "drop")
 
-ggsave(
-  filename = "experiments/g2/figures/violaciones_por_corte.png",
-  plot = p_viol,
-  width = 9,
-  height = 5.5,
-  dpi = 150
+ic <- ic_bootstrap(principal$D)
+resultado <- data.frame(
+  analisis = "Principal: cortes de 30, 120 y 300 s",
+  n = nrow(principal),
+  media_D = mean(principal$D),
+  ic_inf = ic[1],
+  ic_sup = ic[2],
+  p_valor = p_permutacion(principal$D)
 )
 
-p_lat <- ggplot(df, aes(x = outage_s, y = latency_p95_ms, fill = treatment)) +
-  geom_boxplot(position = position_dodge(width = 0.75), width = 0.6) +
-  labs(
-    title = "Latencia p95 segun duracion de corte WAN",
-    x = "Duracion del corte WAN (s)",
-    y = "Latencia p95 (ms)",
-    fill = "Politica"
-  ) +
-  theme_minimal(base_size = 12) +
-  theme(plot.margin = margin(10, 14, 14, 10))
+por_corte <- pares %>%
+  group_by(outage_s) %>%
+  group_modify(~ {
+    limites <- ic_bootstrap(.x$D)
+    data.frame(n = nrow(.x), media_D = mean(.x$D), ic_inf = limites[1], ic_sup = limites[2])
+  }) %>%
+  ungroup()
 
-ggsave(
-  filename = "experiments/g2/figures/latencia_p95_por_corte.png",
-  plot = p_lat,
-  width = 9,
-  height = 5.5,
-  dpi = 150
-)
+print(as.data.frame(resumen), digits = 4)
+print(resultado, digits = 4)
+print(as.data.frame(por_corte), digits = 4)
+
+write.csv(resumen, file.path(ruta, "resumen_por_corte.csv"), row.names = FALSE)
+write.csv(bind_rows(resultado, por_corte %>%
+  transmute(analisis = paste("Secundario: corte de", outage_s, "s"), n, media_D, ic_inf, ic_sup)),
+  file.path(ruta, "resultado_principal.csv"), row.names = FALSE, na = "NA")
+
+dir.create(file.path(ruta, "figures"), showWarnings = FALSE, recursive = TRUE)
+
+p_pares <- ggplot(df, aes(x = treatment, y = tasa_duplicados, group = seed)) +
+  geom_line(colour = "grey60") +
+  geom_point(size = 1.8) +
+  facet_wrap(~ outage_s, nrow = 1, labeller = as_labeller(function(x) paste("Corte de", x, "s"))) +
+  labs(
+    title = "Descuentos duplicados por cada 1.000 solicitudes",
+    subtitle = "Prueba del simulador con datos ficticios. Cada l\u00ednea une las dos ejecuciones de una semilla",
+    x = "Pol\u00edtica",
+    y = "Duplicados por 1.000 solicitudes"
+  ) +
+  theme_bw(base_size = 12)
+
+ggsave(file.path(ruta, "figures", "duplicados_por_corte.png"), p_pares, width = 10, height = 5, dpi = 150)

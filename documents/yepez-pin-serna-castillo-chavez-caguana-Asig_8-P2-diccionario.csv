@@ -1,0 +1,47 @@
+﻿archivo,campo,tipo_unidad,valores_admisibles,fuente,revisa
+resumen_ejecuciones.csv,run_id,Texto,"G2-07-120-B: semilla, corte y política (B o I). Único",Script de ejecución,Go
+resumen_ejecuciones.csv,pair_id,Texto,"G2-07-120. Aparece dos veces, una por política",Script de ejecución,Estadística
+resumen_ejecuciones.csv,seed,"Entero, sin unidad",1 a 12,Archivo de carga,Estadística
+resumen_ejecuciones.csv,group,Texto nominal,G2,Constante,Estadística
+resumen_ejecuciones.csv,treatment,Texto nominal,BASE o IDEMPOTENT,Configuración del servicio,Go
+resumen_ejecuciones.csv,run_order,Entero ordinal,"1 a 96, sin repetir",Lista sorteada,Estadística
+resumen_ejecuciones.csv,outage_s,"Entero, segundos","0, 30, 120 o 300",Script que corta el enlace,Redes
+resumen_ejecuciones.csv,load_rps,"Decimal, solicitudes/s",1.00,Archivo de carga,Go
+resumen_ejecuciones.csv,requested,"Entero, solicitudes","500 autorizadas, contando reintentos",Conteo en el detalle,Estadística
+resumen_ejecuciones.csv,completed,"Entero, solicitudes",0 a requested,Registro del servicio Go,Go
+resumen_ejecuciones.csv,denied,"Entero, solicitudes","0 o más, fuera de requested. Se espera 0",Bitácora de accesos,Seguridad
+resumen_ejecuciones.csv,no_response,"Entero, solicitudes",0 a requested,Registro del cliente,Redes
+resumen_ejecuciones.csv,retries,"Entero, solicitudes",0 a requested,Conteo con attempt > 1,Estadística
+resumen_ejecuciones.csv,duplicate_effects,"Entero, movimientos",0 a retries,Tabla de movimientos,Estadística
+resumen_ejecuciones.csv,invalid_stock,"Entero, movimientos",0 o más,Tabla de movimientos,Go
+resumen_ejecuciones.csv,stock_diff_units,"Entero, unidades",0 si el saldo coincide,Saldo final y carga,Estadística
+resumen_ejecuciones.csv,latency_p95_ms,"Decimal, ms","Mayor que 0, o NA",Tiempos del cliente,Redes
+resumen_ejecuciones.csv,sync_s,"Decimal, segundos","0 a 510, o NA",Outbox de las dos sedes,Redes
+resumen_ejecuciones.csv,missing_reason,Texto,"Vacío, SIN_CORTE, NO_CONVERGE, SIN_RESPUESTAS, NO_MEDIDO o FALLO_EQUIPO",Script de resumen,Sociedad y calidad
+resumen_ejecuciones.csv,protocol_version,Texto,1.0,Protocolo,Sociedad y calidad
+resumen_ejecuciones.csv,workload_sha256,"Texto, 64 caracteres",Igual en las dos ejecuciones del par,Archivo de carga,Estadística
+resumen_ejecuciones.csv,git_commit,"Texto, 7 caracteres o más",Commit que existe en el repositorio,Git,Go
+resumen_ejecuciones.csv,env_hash,Texto,Igual en las 96 ejecuciones,Script de entorno,Seguridad
+resumen_ejecuciones.csv,started_at_utc,Fecha y hora UTC,"ISO 8601, por ejemplo 2027-01-20T14:00:00Z",Reloj del equipo,Redes
+detalle_solicitudes.csv,run_id,Texto,Debe existir en el resumen,Script de ejecución,Go
+detalle_solicitudes.csv,request_seq,Entero,"1 a 500, sin saltos",Archivo de carga,Estadística
+detalle_solicitudes.csv,site_id,Texto nominal,SEDE-A o SEDE-B,Archivo de carga,Go
+detalle_solicitudes.csv,operation_id,Texto,Se repite solo en los reintentos,Archivo de carga,Go
+detalle_solicitudes.csv,attempt,Entero,"1, 2 o 3",Archivo de carga,Estadística
+detalle_solicitudes.csv,qty,"Entero, unidades","1, 2 o 3",Archivo de carga,Estadística
+detalle_solicitudes.csv,payload_hash,"Texto, 64 caracteres",Igual en todos los intentos de una operación,Servicio Go,Seguridad
+detalle_solicitudes.csv,loss_type,Texto nominal,"none, request o response",Archivo de carga,Redes
+detalle_solicitudes.csv,sent_at_utc,Fecha y hora UTC,ISO 8601 con milisegundos,Cliente,Redes
+detalle_solicitudes.csv,response_at_utc,Fecha y hora UTC,"ISO 8601, o NA si no hubo respuesta",Cliente,Redes
+detalle_solicitudes.csv,http_status,Entero nominal,"200, 201, 401, 403, 409, 5xx o NA",Servicio Go,Seguridad
+detalle_solicitudes.csv,latency_ms,"Decimal, ms","Mayor que 0, o NA",Cliente,Redes
+detalle_solicitudes.csv,movement_id,Texto,Vacío si no hubo descuento nuevo,Tabla de movimientos,Go
+detalle_solicitudes.csv,stock_before,"Entero, unidades","Saldo de la sede antes de procesar, o NA",Base local,Go
+detalle_solicitudes.csv,stock_after,"Entero, unidades","Saldo de la sede después de procesar, o NA",Base local,Go
+errores.csv,run_id,Texto,Debe existir en el resumen,Script de ejecución,Sociedad y calidad
+errores.csv,request_seq,Entero,"1 a 500, o NA si falló toda la ejecución",Detalle de solicitudes,Sociedad y calidad
+errores.csv,occurred_at_utc,Fecha y hora UTC,ISO 8601,Reloj del equipo,Redes
+errores.csv,error_type,Texto nominal,"PERMISO, RED, SERVICIO, DATOS o EQUIPO",Quien ejecuta,Seguridad
+errores.csv,description,Texto,"Qué pasó, sin contraseñas ni datos personales",Quien ejecuta,Seguridad
+errores.csv,action,Texto nominal,SE_CONSERVA o SE_REPITE_EL_PAR,Quien ejecuta,Estadística
+errores.csv,reviewed_by,Texto,Integrante distinto de quien ejecutó,Quien revisa,Sociedad y calidad
