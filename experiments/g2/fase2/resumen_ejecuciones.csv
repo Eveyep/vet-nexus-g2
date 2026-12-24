@@ -1,0 +1,1 @@
+run_id,pair_id,seed,group,treatment,run_order,outage_s,outage_real_s,window_s,load_rps,requested,completed,denied,rejected_ok,no_response,timeouts,retries,duplicate_effects,invalid_stock,stock_diff_units,latency_p95_ms,sync_s,missing_reason,run_status,protocol_version,workload_sha256,initial_state_sha256,git_commit,env_hash,started_at_utc

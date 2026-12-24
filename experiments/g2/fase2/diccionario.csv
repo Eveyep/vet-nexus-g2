@@ -1,0 +1,91 @@
+﻿archivo,campo,tipo_unidad,valores_admisibles,fuente,revisa
+matriz_ejecuciones.csv,run_order,Entero ordinal,1 a 96,Sorteo del orden,Estadística
+matriz_ejecuciones.csv,session,Entero ordinal,"1 a 6, con 16 ejecuciones cada una",Sorteo del orden,Estadística
+matriz_ejecuciones.csv,pair_id,Ver el resumen,Los mismos valores del resumen,Generador del plan,Estadística
+matriz_ejecuciones.csv,run_id,Ver el resumen,Los mismos valores del resumen,Generador del plan,Estadística
+matriz_ejecuciones.csv,seed,Ver el resumen,Los mismos valores del resumen,Generador del plan,Estadística
+matriz_ejecuciones.csv,outage_s,Ver el resumen,Los mismos valores del resumen,Generador del plan,Estadística
+matriz_ejecuciones.csv,treatment,Ver el resumen,Los mismos valores del resumen,Generador del plan,Estadística
+matriz_ejecuciones.csv,order_in_pair,Entero ordinal,1 o 2,Sorteo del orden,Estadística
+matriz_ejecuciones.csv,workload_id,Texto,L-1641-030: semilla y corte,Generador del plan,Go
+matriz_ejecuciones.csv,workload_sha256,"Texto, 64 caracteres",Huella de las 500 filas de esa carga,Generador del plan,Seguridad
+matriz_ejecuciones.csv,initial_state_id,Texto,EI-01 y su huella,Estado inicial,Seguridad
+matriz_ejecuciones.csv,initial_state_sha256,Texto,EI-01 y su huella,Estado inicial,Seguridad
+matriz_ejecuciones.csv,outage_start_s,"Entero, segundos",60 y 600,Protocolo,Redes
+matriz_ejecuciones.csv,window_s,"Entero, segundos",60 y 600,Protocolo,Redes
+matriz_ejecuciones.csv,requested_planned,"Entero, solicitudes",500,Protocolo,Estadística
+matriz_ejecuciones.csv,status,Texto nominal,"PENDIENTE, HECHA o REPETIDA",Quien ejecuta,Sociedad y calidad
+workload.csv,workload_id,Texto,48 cargas distintas,Generador del plan,Go
+workload.csv,request_seq,Entero,1 a 500 en cada carga,Generador del plan,Estadística
+workload.csv,planned_s,"Entero, segundos","0 a 499, contados desde el inicio de la ventana",Generador del plan,Redes
+workload.csv,site_id,Texto nominal,SEDE-A o SEDE-B,Generador del plan,Go
+workload.csv,operation_id,Texto,Se repite solo en los reintentos,Generador del plan,Go
+workload.csv,appointment_id,Texto,Cita ficticia de G1,Generador del plan,Go
+workload.csv,sku,Texto,VAC-RAB-01,Generador del plan,Go
+workload.csv,attempt,Entero,"1 es el original, 2 y 3 son reintentos",Generador del plan,Estadística
+workload.csv,qty,"Entero, unidades","1, 2 o 3",Generador del plan,Estadística
+workload.csv,loss_type,Texto nominal,"none, request (se pierde al ir) o response (al volver)",Generador del plan,Redes
+resumen_ejecuciones.csv,run_id,Texto,"G2-1641-030-B: semilla, corte y política (B o I). Si se repite, termina en -R1",Script de ejecución,Go
+resumen_ejecuciones.csv,pair_id,Texto,G2-1641-030. Une las dos ejecuciones del par,Script de ejecución,Estadística
+resumen_ejecuciones.csv,seed,"Entero, sin unidad",Una de las 12 semillas sorteadas,Matriz del ensayo,Estadística
+resumen_ejecuciones.csv,group,Texto nominal,G2,Constante,Estadística
+resumen_ejecuciones.csv,treatment,Texto nominal,BASE o IDEMPOTENT,Configuración del servicio,Go
+resumen_ejecuciones.csv,run_order,Entero ordinal,"1 a 96, sin repetir",Matriz del ensayo,Estadística
+resumen_ejecuciones.csv,outage_s,"Entero, segundos","0, 30, 120 o 300",Script que corta el enlace,Redes
+resumen_ejecuciones.csv,outage_real_s,"Decimal, segundos",0 si no hay corte. Debe quedar a 2 s o menos de lo previsto,Reloj del equipo que corta,Redes
+resumen_ejecuciones.csv,window_s,"Entero, segundos",600,Matriz del ensayo,Estadística
+resumen_ejecuciones.csv,load_rps,"Decimal, solicitudes/s",1.00,Archivo de carga,Go
+resumen_ejecuciones.csv,requested,"Entero, solicitudes","500 autorizadas, contando reintentos",Conteo en el detalle,Estadística
+resumen_ejecuciones.csv,completed,"Entero, solicitudes",0 a requested,Registro del servicio Go,Go
+resumen_ejecuciones.csv,denied,"Entero, solicitudes","0 o más, fuera de requested. Se espera 0",Bitácora de accesos,Seguridad
+resumen_ejecuciones.csv,rejected_ok,"Entero, solicitudes",0 a completed. Respuestas 409 correctas,Registro del servicio Go,Seguridad
+resumen_ejecuciones.csv,no_response,"Entero, solicitudes",0 a requested. Pérdidas previstas en la carga,Registro del cliente,Redes
+resumen_ejecuciones.csv,timeouts,"Entero, solicitudes",0 a requested. Más de 2 s sin respuesta y sin pérdida prevista,Registro del cliente,Redes
+resumen_ejecuciones.csv,retries,"Entero, solicitudes",0 a requested,Conteo con attempt > 1,Estadística
+resumen_ejecuciones.csv,duplicate_effects,"Entero, movimientos",0 a retries,Tabla de movimientos,Estadística
+resumen_ejecuciones.csv,invalid_stock,"Entero, movimientos",0 o más,Tabla de movimientos,Go
+resumen_ejecuciones.csv,stock_diff_units,"Entero, unidades",0 si el saldo coincide,Saldo final y carga,Estadística
+resumen_ejecuciones.csv,latency_p95_ms,"Decimal, ms","Mayor que 0, o NA",Tiempos del cliente,Redes
+resumen_ejecuciones.csv,sync_s,"Decimal, segundos","0 a 510, o NA",Outbox de las dos sedes,Redes
+resumen_ejecuciones.csv,missing_reason,Texto,"Vacío, SIN_CORTE, NO_CONVERGE, SIN_RESPUESTAS, NO_MEDIDO o FALLO_EQUIPO",Script de resumen,Sociedad y calidad
+resumen_ejecuciones.csv,run_status,Texto nominal,VALIDA o FALLO_EQUIPO,Revisión de calidad,Sociedad y calidad
+resumen_ejecuciones.csv,protocol_version,Texto,2.0,Protocolo,Sociedad y calidad
+resumen_ejecuciones.csv,workload_sha256,"Texto, 64 caracteres",Igual en las dos ejecuciones del par,Archivo de carga,Estadística
+resumen_ejecuciones.csv,initial_state_sha256,"Texto, 64 caracteres",Igual en las 96 ejecuciones,estado_inicial.json,Estadística
+resumen_ejecuciones.csv,git_commit,"Texto, 7 caracteres o más",Commit que existe en el repositorio,Git,Go
+resumen_ejecuciones.csv,env_hash,Texto,Igual en las 96 ejecuciones,Script de entorno,Seguridad
+resumen_ejecuciones.csv,started_at_utc,Fecha y hora UTC,"ISO 8601, por ejemplo 2027-01-20T14:00:00Z",Reloj del equipo,Redes
+detalle_solicitudes.csv,run_id,Texto,Debe existir en el resumen,Script de ejecución,Go
+detalle_solicitudes.csv,request_seq,Entero,"1 a 500, sin saltos",Archivo de carga,Estadística
+detalle_solicitudes.csv,site_id,Texto nominal,SEDE-A o SEDE-B,Archivo de carga,Go
+detalle_solicitudes.csv,operation_id,Texto,Se repite solo en los reintentos,Archivo de carga,Go
+detalle_solicitudes.csv,attempt,Entero,"1, 2 o 3",Archivo de carga,Estadística
+detalle_solicitudes.csv,qty,"Entero, unidades","1, 2 o 3",Archivo de carga,Estadística
+detalle_solicitudes.csv,payload_hash,"Texto, 64 caracteres",Igual en todos los intentos de una operación,Servicio Go,Seguridad
+detalle_solicitudes.csv,loss_type,Texto nominal,"none, request o response",Archivo de carga,Redes
+detalle_solicitudes.csv,sent_at_utc,Fecha y hora UTC,ISO 8601 con milisegundos,Cliente,Redes
+detalle_solicitudes.csv,response_at_utc,Fecha y hora UTC,"ISO 8601, o NA si no hubo respuesta",Cliente,Redes
+detalle_solicitudes.csv,http_status,Entero nominal,"200, 201, 401, 403, 409, 5xx o NA",Servicio Go,Seguridad
+detalle_solicitudes.csv,latency_ms,"Decimal, ms","Mayor que 0, o NA",Cliente,Redes
+detalle_solicitudes.csv,timed_out,Entero nominal,0 o 1,Cliente,Redes
+detalle_solicitudes.csv,movement_id,Texto,Vacío si no hubo descuento nuevo,Tabla de movimientos,Go
+detalle_solicitudes.csv,stock_before,"Entero, unidades","Saldo de la sede antes de procesar, o NA",Base local,Go
+detalle_solicitudes.csv,stock_after,"Entero, unidades","Saldo de la sede después de procesar, o NA",Base local,Go
+errores.csv,run_id,Texto,Debe existir en la matriz,Script de ejecución,Sociedad y calidad
+errores.csv,request_seq,Entero,"1 a 500, o NA si falló toda la ejecución",Detalle de solicitudes,Sociedad y calidad
+errores.csv,operation_id,Texto,"Operación afectada, o NA",Detalle de solicitudes,Go
+errores.csv,occurred_at_utc,Fecha y hora UTC,ISO 8601,Reloj del equipo,Redes
+errores.csv,expected_result,Texto,"Qué debía pasar, por ejemplo 200 sin otro descuento",Protocolo,Go
+errores.csv,error_type,Texto nominal,"PERMISO, CONFLICTO, SERVICIO, RED, DATOS o EQUIPO",Quien ejecuta,Seguridad
+errores.csv,description,Texto,"Qué pasó, sin contraseñas ni datos personales",Quien ejecuta,Seguridad
+errores.csv,decision,Texto nominal,SE_CONSERVA o SE_REPITE_EL_PAR,Quien ejecuta,Estadística
+errores.csv,reason,Texto,Regla del protocolo que se aplicó,Quien ejecuta,Estadística
+errores.csv,evidence,Texto,Ruta de la captura o del registro,Quien ejecuta,Sociedad y calidad
+errores.csv,reviewed_by,Texto,Integrante distinto de quien ejecutó,Quien revisa,Sociedad y calidad
+escenarios_fifo_fefo.csv,scenario_id,Texto y entero,V-1641 y su semilla,Generador del plan,Estadística
+escenarios_fifo_fefo.csv,seed,Texto y entero,V-1641 y su semilla,Generador del plan,Estadística
+escenarios_fifo_fefo.csv,day,"Entero, días",0 a 89,Generador del plan,Estadística
+escenarios_fifo_fefo.csv,event,Texto nominal,INGRESO o DEMANDA,Generador del plan,Go
+escenarios_fifo_fefo.csv,lot_id,Texto,"Lote que ingresa, o NA en la demanda",Generador del plan,Go
+escenarios_fifo_fefo.csv,units,"Entero, unidades","18 a 28 por lote, 0 a 10 por día de demanda",Generador del plan,Estadística
+escenarios_fifo_fefo.csv,expires_day,"Entero, día",Desde ese día el lote no se puede usar. NA en la demanda,Generador del plan,Go

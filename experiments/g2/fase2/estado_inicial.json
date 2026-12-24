@@ -1,0 +1,25 @@
+{
+  "initial_state_id": "EI-01",
+  "sku": "VAC-RAB-01",
+  "lots": [
+    {
+      "lot_id": "LOT-SEDE-A",
+      "reg_code": "REG-SEDE-A",
+      "sku": "VAC-RAB-01",
+      "site_id": "SEDE-A",
+      "qty_physical": 1500,
+      "qty_reserved": 0,
+      "expires_at": "2027-07-04T14:00:00Z"
+    },
+    {
+      "lot_id": "LOT-SEDE-B",
+      "reg_code": "REG-SEDE-B",
+      "sku": "VAC-RAB-01",
+      "site_id": "SEDE-B",
+      "qty_physical": 1500,
+      "qty_reserved": 0,
+      "expires_at": "2027-07-04T14:00:00Z"
+    }
+  ],
+  "reservations": "Una reserva por operacion de la carga, creada antes del segundo 0"
+}
