@@ -2,14 +2,11 @@ package main
 
 import (
 	"crypto/sha256"
-	"encoding/csv"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"sort"
-	"strconv"
 	"sync"
 	"time"
 )
@@ -18,6 +15,8 @@ var (
 	ErrNoStock     = errors.New("stock insuficiente o lote vencido")
 	ErrConflict409 = errors.New("conflicto 409: mismo operation_id con carga distinta")
 	ErrResNotFound = errors.New("reserva no encontrada")
+	ErrQty         = errors.New("cantidad invalida")
+	ErrExceedsRes  = errors.New("la cantidad supera lo reservado")
 )
 
 type Lot struct {
@@ -44,6 +43,7 @@ func (l *Lot) Available(now time.Time) int {
 type Reservation struct {
 	ReservationID string    `json:"reservation_id"`
 	OperationID   string    `json:"operation_id"`
+	AppointmentID string    `json:"appointment_id"`
 	SiteID        string    `json:"site_id"`
 	SKU           string    `json:"sku"`
 	LotID         string    `json:"lot_id"`
@@ -75,7 +75,6 @@ type StockEngine struct {
 	Reservations map[string]*Reservation
 	Movements    []Movement
 	IdemStore    map[string]IdemEntry
-	Duplicates   int
 	InvalidStock int
 }
 
@@ -110,6 +109,9 @@ func pickFEFO(lots map[string]*Lot, siteID, sku string, qty int, now time.Time) 
 		}
 	}
 	sort.Slice(valid, func(i, j int) bool {
+		if valid[i].ExpiresAt.Equal(valid[j].ExpiresAt) {
+			return valid[i].LotID < valid[j].LotID
+		}
 		return valid[i].ExpiresAt.Before(valid[j].ExpiresAt)
 	})
 	if len(valid) == 0 {
@@ -118,20 +120,21 @@ func pickFEFO(lots map[string]*Lot, siteID, sku string, qty int, now time.Time) 
 	return valid[0]
 }
 
-func (e *StockEngine) Reserve(now time.Time, opID, siteID, sku string, qty int) (Reservation, int, error) {
+func (e *StockEngine) Reserve(now time.Time, opID, appointmentID, siteID, sku string, qty int) (Reservation, int, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
 	if qty <= 0 {
-		return Reservation{}, 400, errors.New("cantidad invalida")
+		return Reservation{}, 400, ErrQty
 	}
 
 	req := struct {
-		OpID   string `json:"operation_id"`
-		SiteID string `json:"site_id"`
-		SKU    string `json:"sku"`
-		Qty    int    `json:"qty"`
-	}{opID, siteID, sku, qty}
+		OpID          string `json:"operation_id"`
+		AppointmentID string `json:"appointment_id"`
+		SiteID        string `json:"site_id"`
+		SKU           string `json:"sku"`
+		Qty           int    `json:"qty"`
+	}{opID, appointmentID, siteID, sku, qty}
 
 	h, err := hashObj(req)
 	if err != nil {
@@ -144,14 +147,9 @@ func (e *StockEngine) Reserve(now time.Time, opID, siteID, sku string, qty int) 
 			if prev.PayloadHash != h {
 				return Reservation{}, 409, ErrConflict409
 			}
-			e.Duplicates++
 			var cached Reservation
 			_ = json.Unmarshal(prev.RawPayload, &cached)
 			return cached, 200, nil
-		}
-	} else {
-		if _, ok := e.IdemStore[key]; ok {
-			e.Duplicates++
 		}
 	}
 
@@ -161,13 +159,11 @@ func (e *StockEngine) Reserve(now time.Time, opID, siteID, sku string, qty int) 
 	}
 
 	lot.QtyReserved += qty
-	if lot.QtyPhysical-lot.QtyReserved < 0 {
-		e.InvalidStock++
-	}
 
 	res := Reservation{
-		ReservationID: "RES-" + opID,
+		ReservationID: "RES-" + siteID + "-" + opID,
 		OperationID:   opID,
+		AppointmentID: appointmentID,
 		SiteID:        siteID,
 		SKU:           sku,
 		LotID:         lot.LotID,
@@ -185,6 +181,10 @@ func (e *StockEngine) Reserve(now time.Time, opID, siteID, sku string, qty int) 
 func (e *StockEngine) Consume(now time.Time, opID, resID string, qty int) (Movement, int, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+
+	if qty <= 0 {
+		return Movement{}, 400, ErrQty
+	}
 
 	res, ok := e.Reservations[resID]
 	if !ok {
@@ -208,37 +208,33 @@ func (e *StockEngine) Consume(now time.Time, opID, resID string, qty int) (Movem
 			if prev.PayloadHash != h {
 				return Movement{}, 409, ErrConflict409
 			}
-			e.Duplicates++
 			var cached Movement
 			_ = json.Unmarshal(prev.RawPayload, &cached)
 			return cached, 200, nil
 		}
-	} else {
-		if _, ok := e.IdemStore[key]; ok {
-			e.Duplicates++
-		}
 	}
 
 	lot := e.Lots[res.LotID]
-	if lot == nil || !lot.ExpiresAt.After(now) || lot.QtyPhysical < qty || qty <= 0 {
+	if lot == nil || !lot.ExpiresAt.After(now) || lot.QtyPhysical < qty {
 		return Movement{}, 409, ErrNoStock
 	}
-
-	lot.QtyPhysical -= qty
-	if res.Qty >= qty {
-		res.Qty -= qty
-	} else {
-		res.Qty = 0
+	if e.DedupEnabled && qty > res.Qty {
+		return Movement{}, 409, ErrExceedsRes
 	}
+
+	released := min(qty, res.Qty)
+	lot.QtyPhysical -= qty
+	lot.QtyReserved -= released
+	res.Qty -= released
 	if res.Qty == 0 {
 		res.Status = "CONSUMED"
 	}
-	if lot.QtyPhysical < 0 {
+	if lot.QtyPhysical < lot.QtyReserved {
 		e.InvalidStock++
 	}
 
 	mov := Movement{
-		MovementID:  "MOV-" + opID,
+		MovementID:  fmt.Sprintf("MOV-%s-%06d", res.SiteID, len(e.Movements)+1),
 		OperationID: opID,
 		SiteID:      res.SiteID,
 		LotID:       lot.LotID,
@@ -253,54 +249,31 @@ func (e *StockEngine) Consume(now time.Time, opID, resID string, qty int) (Movem
 	return mov, 201, nil
 }
 
-type ExperimentRow struct {
-	RunID            string
-	Seed             int
-	Treatment        string
-	GroupID          string
-	OutageS          int
-	LoadRPS          float64
-	Requested        int
-	Completed        int
-	DuplicateEffects int
-	InvalidStock     int
-	LatencyP95MS     float64
-	SyncS            float64
-	GitCommit        string
-	EnvHash          string
+func (e *StockEngine) SitePhysical(siteID string) int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+
+	total := 0
+	for _, l := range e.Lots {
+		if l.SiteID == siteID {
+			total += l.QtyPhysical
+		}
+	}
+	return total
 }
 
-func WriteCSVRows(path string, rows []ExperimentRow) error {
-	f, err := os.Create(path)
-	if err != nil {
-		return err
+func CountDuplicateEffects(movements []Movement) int {
+	seen := make(map[string]bool)
+	duplicates := 0
+	for _, m := range movements {
+		if m.Type != "CONSUME" {
+			continue
+		}
+		key := m.SiteID + ":" + m.OperationID
+		if seen[key] {
+			duplicates++
+		}
+		seen[key] = true
 	}
-	defer f.Close()
-
-	w := csv.NewWriter(f)
-	_ = w.Write([]string{
-		"run_id", "seed", "treatment", "group", "outage_s", "load_rps",
-		"requested", "completed", "duplicate_effects", "invalid_stock",
-		"latency_p95_ms", "sync_s", "git_commit", "env_hash",
-	})
-	for _, r := range rows {
-		_ = w.Write([]string{
-			r.RunID,
-			strconv.Itoa(r.Seed),
-			r.Treatment,
-			r.GroupID,
-			strconv.Itoa(r.OutageS),
-			fmt.Sprintf("%.2f", r.LoadRPS),
-			strconv.Itoa(r.Requested),
-			strconv.Itoa(r.Completed),
-			strconv.Itoa(r.DuplicateEffects),
-			strconv.Itoa(r.InvalidStock),
-			fmt.Sprintf("%.2f", r.LatencyP95MS),
-			fmt.Sprintf("%.2f", r.SyncS),
-			r.GitCommit,
-			r.EnvHash,
-		})
-	}
-	w.Flush()
-	return w.Error()
+	return duplicates
 }

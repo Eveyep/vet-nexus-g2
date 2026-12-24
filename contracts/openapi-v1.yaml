@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: VET-NEXUS G2 - API de Inventario y Trazabilidad
-  version: 1.0.0
+  version: 1.1.0
   description: Contrato inicial para gestión de stock por sede, lotes, reservas FEFO, consumos e idempotencia.
 
 servers:
@@ -37,11 +37,14 @@ paths:
           application/json:
             schema:
               type: object
-              required: [operation_id, site_id, sku, qty]
+              required: [operation_id, appointment_id, site_id, sku, qty]
               properties:
                 operation_id:
                   type: string
                   example: OP-1001
+                appointment_id:
+                  type: string
+                  example: CITA-1001
                 site_id:
                   type: string
                   example: SEDE-A
@@ -50,12 +53,15 @@ paths:
                   example: VAC-RAB-01
                 qty:
                   type: integer
+                  minimum: 1
                   example: 2
       responses:
         '201':
           description: Reserva creada
         '200':
-          description: Reintento idéntico (respuesta en caché)
+          description: Reintento idéntico, devuelve la reserva ya creada
+        '400':
+          description: Cantidad no positiva
         '409':
           description: Sin stock suficiente o conflicto de idempotencia
 
@@ -75,23 +81,47 @@ paths:
                   example: C-OP-1001
                 reservation_id:
                   type: string
-                  example: RES-OP-1001
+                  example: RES-SEDE-A-OP-1001
                 qty:
                   type: integer
+                  minimum: 1
                   example: 2
       responses:
         '201':
           description: Consumo registrado
         '200':
-          description: Reintento idéntico
+          description: Reintento idéntico, devuelve el mismo movement_id sin otro descuento
+        '400':
+          description: Cantidad no positiva
         '404':
           description: Reserva no encontrada
         '409':
-          description: Conflicto de stock o carga distinta
+          description: Sin stock, más de lo reservado o mismo operation_id con contenido distinto
 
   /v1/sync:
     post:
       summary: Sincronización de eventos tras corte WAN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                required: [event_id, type, payload_hash, version, occurred_at]
+                properties:
+                  event_id:
+                    type: string
+                  type:
+                    type: string
+                  payload_hash:
+                    type: string
+                  version:
+                    type: integer
+                  occurred_at:
+                    type: string
+                    format: date-time
       responses:
         '200':
           description: Eventos reconciliados
